@@ -1,0 +1,12 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+# Archivo de configuración del proyecto de Firebase (cada quien descarga el suyo de la consola)
+/app/google-services.json
