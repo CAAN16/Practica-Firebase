@@ -1,4 +1,4 @@
-# Práctica: Firebase (Make It So)
+# Práctica: Firebase
 
 Programación Móvil I · ITSUR · Agosto–Diciembre 2026
 Alumno: Carlos Alexis Abrego Nuñez (S23120255)
