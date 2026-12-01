@@ -16,7 +16,7 @@ limitations under the License.
 
 package com.example.makeitso.model.service
 
-import com.google.firebase.perf.trace
+import com.google.firebase.perf.FirebasePerformance
 import com.google.firebase.perf.metrics.Trace
 
 /**
@@ -24,4 +24,12 @@ import com.google.firebase.perf.metrics.Trace
  *
  * Supports both suspend and regular methods.
  */
-inline fun <T> trace(name: String, block: Trace.() -> T): T = Trace.create(name).trace(block)
+inline fun <T> trace(name: String, block: Trace.() -> T): T {
+    val trace = FirebasePerformance.getInstance().newTrace(name)
+    trace.start()
+    try {
+        return trace.block()
+    } finally {
+        trace.stop()
+    }
+}

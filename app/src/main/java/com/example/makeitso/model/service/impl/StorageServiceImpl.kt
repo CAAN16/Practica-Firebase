@@ -21,13 +21,14 @@ import com.example.makeitso.model.service.AccountService
 import com.example.makeitso.model.service.StorageService
 import com.example.makeitso.model.service.trace
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.dataObjects
-import com.google.firebase.firestore.toObject
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class StorageServiceImpl
@@ -39,11 +40,23 @@ constructor(private val firestore: FirebaseFirestore, private val auth: AccountS
   override val tasks: Flow<List<Task>>
     get() =
       auth.currentUser.flatMapLatest { user ->
-        firestore.collection(TASK_COLLECTION).whereEqualTo(USER_ID_FIELD, user.id).dataObjects()
+        callbackFlow {
+          val listenerRegistration = firestore.collection(TASK_COLLECTION).whereEqualTo(USER_ID_FIELD, user.id)
+            .addSnapshotListener { snapshot, error ->
+              if (error != null) {
+                close(error)
+                return@addSnapshotListener
+              }
+              if (snapshot != null) {
+                trySend(snapshot.documents.mapNotNull { it.toObject(Task::class.java) })
+              }
+            }
+          awaitClose { listenerRegistration.remove() }
+        }
       }
 
   override suspend fun getTask(taskId: String): Task? =
-    firestore.collection(TASK_COLLECTION).document(taskId).get().await().toObject()
+    firestore.collection(TASK_COLLECTION).document(taskId).get().await().toObject(Task::class.java)
 
   override suspend fun save(task: Task): String =
     trace(SAVE_TASK_TRACE) {
